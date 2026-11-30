@@ -3,9 +3,14 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>ToneSetu — Authentic WhatsApp &amp; Slack Simulator</title>
+    <title>ToneSetu — Voice-First Indian Social Protocol Transformer</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
+      body { font-family: 'Plus Jakarta Sans', system-ui, sans-serif; }
+      .font-editorial { font-family: 'Instrument Serif', Georgia, serif; }
       .wa-wallpaper {
         background-color: #0b141a;
         background-image: url("data:image/svg+xml,%3Csvg width='80' height='80' viewBox='0 0 80 80' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' stroke='%23182229' stroke-width='1'%3E%3Ccircle cx='18' cy='18' r='5'/%3E%3Cpath d='M52 14l8 6-8 6z'/%3E%3Crect x='14' y='52' width='10' height='8' rx='2'/%3E%3Cpath d='M54 58c3-4 9-4 12 0'/%3E%3C/g%3E%3C/svg%3E");
@@ -16,12 +21,122 @@
       .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
     </style>
   </head>
-  <body class="h-[100dvh] overflow-hidden bg-[#070a0e] text-slate-100 p-1 sm:p-2.5 font-sans antialiased flex flex-col">
+  <body class="bg-[#070a0e] text-slate-100 antialiased">
+    <!-- LANDING PAGE VIEW (Warm Editorial Alabaster Theme) -->
+    <div id="landingView" class="min-h-[100dvh] flex flex-col justify-between bg-[#FAF9F6] text-[#18181B]">
+      <nav class="mx-auto w-full max-w-6xl flex items-center justify-between px-5 sm:px-8 py-5 border-b border-stone-200/80">
+        <div class="flex items-center gap-2.5">
+          <div class="flex h-8 w-8 items-center justify-center rounded-xl bg-[#0F4C3A] text-xs font-extrabold text-white tracking-tight">TS</div>
+          <span class="text-base font-bold text-[#18181B] tracking-tight">ToneSetu</span>
+        </div>
+        <div class="flex items-center gap-5">
+          <a href="#examples" class="hidden sm:inline text-xs font-semibold text-stone-600 hover:text-[#18181B] transition">Examples</a>
+          <a href="#features" class="hidden sm:inline text-xs font-semibold text-stone-600 hover:text-[#18181B] transition">How it works</a>
+          <button id="navLaunchBtn" type="button"
+            class="rounded-full bg-[#18181B] px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-[#0F4C3A] transition">
+            Launch Simulator →
+          </button>
+        </div>
+      </nav>
+
+      <main class="mx-auto w-full max-w-6xl px-5 sm:px-8 py-10 sm:py-14 space-y-16">
+        <!-- 2-Column Editorial Hero -->
+        <section class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+          <div class="lg:col-span-7 space-y-5 text-left">
+            <span class="inline-flex items-center gap-2 rounded-full border border-stone-300 bg-white px-3.5 py-1 text-[11px] font-semibold text-[#0F4C3A] shadow-sm">
+              Voice-First Indian Social Protocol Layer
+            </span>
+            <h1 class="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-[#18181B] leading-[1.08]">
+              Speak raw in <span class="font-editorial italic font-normal text-[#0F4C3A]">Hinglish</span>.<br />
+              Send with <span class="font-editorial italic font-normal text-[#0F4C3A]">clarity &amp; izzat</span>.
+            </h1>
+            <p class="max-w-xl text-sm sm:text-base text-stone-600 leading-relaxed">
+              In India, one blunt message to a Society Secretary, Landlord, Manager, or College TPO can turn a routine update into conflict.
+              Speak naturally in Hinglish, Hindi, Marathi, or English—ToneSetu reads your chat context and calibrates the exact tone in seconds.
+            </p>
+            <div class="pt-2 flex flex-wrap items-center gap-3">
+              <button id="heroLaunchBtn" type="button"
+                class="rounded-full bg-[#0F4C3A] px-6 py-3 text-sm font-semibold text-white shadow-md hover:bg-[#145E48] transition">
+                Try Interactive Simulator →
+              </button>
+              <a href="#examples"
+                class="rounded-full border border-stone-300 bg-white px-5 py-3 text-sm font-semibold text-[#18181B] hover:bg-stone-100 transition">
+                View Examples
+              </a>
+            </div>
+          </div>
+
+          <div class="lg:col-span-5">
+            <div class="overflow-hidden rounded-3xl border border-stone-200 bg-white p-2.5 shadow-xl shadow-stone-200/70">
+              <img src="/hero.png" alt="ToneSetu voice-to-protocol calibration illustration"
+                class="w-full h-auto rounded-2xl object-cover" />
+            </div>
+          </div>
+        </section>
+
+        <!-- Before / After Showcase -->
+        <section id="examples" class="space-y-4">
+          <div class="flex items-end justify-between">
+            <div>
+              <h2 class="text-xl sm:text-2xl font-bold text-[#18181B]">Raw Vent → Calibrated Message</h2>
+              <p class="text-xs sm:text-sm text-stone-500">Preserves 100% of your facts and deadlines while neutralizing bluntness.</p>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <div class="rounded-2xl border border-stone-200 bg-white p-5 shadow-sm space-y-3">
+              <div class="flex items-center justify-between text-xs font-semibold">
+                <span class="text-stone-700">RWA / Society Secretary</span>
+                <span class="rounded-full bg-[#DFEEE8] px-2.5 py-0.5 text-[#0F4C3A]">Izzat / Soft</span>
+              </div>
+              <p class="text-xs italic text-stone-500">&ldquo;Arre Sharma ji ko bolo tanker 3 ghante se late hai, shaam tak solve karo.&rdquo;</p>
+              <div class="rounded-xl bg-[#F2F7F5] p-3.5 text-sm text-[#18181B] border border-[#CFE3DB]">
+                &ldquo;Respected Sharma ji, the water tanker has been delayed by 3 hours. Kindly help coordinate an update by this evening.&rdquo;
+              </div>
+            </div>
+
+            <div class="rounded-2xl border border-stone-200 bg-white p-5 shadow-sm space-y-3">
+              <div class="flex items-center justify-between text-xs font-semibold">
+                <span class="text-stone-700">Landlord / Service Escalation</span>
+                <span class="rounded-full bg-amber-100 px-2.5 py-0.5 text-amber-900">Firm / Escalate</span>
+              </div>
+              <p class="text-xs italic text-stone-500">&ldquo;4 din se geyser kharab hai, aaj 7 PM tak nahi aaya toh Urban Company bula lunga.&rdquo;</p>
+              <div class="rounded-xl bg-stone-50 p-3.5 text-sm text-[#18181B] border border-stone-200">
+                &ldquo;Hi Ramesh ji, the geyser has been out of order for 4 days. If the electrician cannot visit by 7:00 PM today, I will arrange a repair and share the receipt.&rdquo;
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 3 Highlights -->
+        <section id="features" class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div class="rounded-2xl border border-stone-200 bg-white p-5 shadow-sm">
+            <div class="text-xs font-bold uppercase tracking-wider text-[#0F4C3A] mb-1.5">01 • Context &amp; Thread Aware</div>
+            <p class="text-sm text-stone-600 leading-relaxed">Reads the active WhatsApp, Slack, or Campus TPO thread to infer the social hierarchy automatically.</p>
+          </div>
+          <div class="rounded-2xl border border-stone-200 bg-white p-5 shadow-sm">
+            <div class="text-xs font-bold uppercase tracking-wider text-[#0F4C3A] mb-1.5">02 • 3 Registers × 3 Scripts</div>
+            <p class="text-sm text-stone-600 leading-relaxed">Switch live between <b>Izzat / Soft</b>, <b>Firm / Escalate</b>, and <b>Warm / Local</b> in English, Hinglish, or हिंदी.</p>
+          </div>
+          <div class="rounded-2xl border border-stone-200 bg-white p-5 shadow-sm">
+            <div class="text-xs font-bold uppercase tracking-wider text-[#0F4C3A] mb-1.5">03 • Zero-Key &amp; BYOK Ready</div>
+            <p class="text-sm text-stone-600 leading-relaxed">Starts with zero secrets. Paste your own Groq API key inside the simulator to test live voice.</p>
+          </div>
+        </section>
+      </main>
+
+      <footer class="mx-auto w-full max-w-6xl px-5 sm:px-8 py-5 border-t border-stone-200 text-center text-xs text-stone-500">
+        ToneSetu Prototype • FastAPI, Groq Whisper v3 Turbo &amp; GPT-OSS-120B
+      </footer>
+    </div>
+
+    <!-- INTERACTIVE SIMULATOR VIEW -->
+    <div id="simulatorView" class="hidden h-[100dvh] overflow-hidden p-1 sm:p-2.5 flex flex-col">
     <div class="mx-auto w-full max-w-[1400px] flex-1 min-h-0 flex flex-col gap-1.5 sm:gap-2">
       <!-- Top Scenario & API Key Control Strip -->
       <header class="shrink-0 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5 sm:gap-2 rounded-xl border border-slate-800 bg-slate-900/95 px-2.5 sm:px-3 py-1.5 shadow">
         <div class="flex items-center justify-between gap-2">
           <div class="flex items-center gap-2">
+            <button id="backToHomeBtn" type="button" class="rounded-lg bg-slate-800 px-2 py-0.5 text-[11px] text-slate-300 hover:bg-slate-700">← Home</button>
             <div class="flex h-6 w-6 sm:h-7 sm:w-7 items-center justify-center rounded-lg bg-emerald-500 text-[10px] sm:text-[11px] font-black text-slate-950">TS</div>
             <span class="text-xs font-bold text-white">ToneSetu</span>
           </div>
@@ -98,6 +213,7 @@
           </section>
         </div>
       </div>
+    </div>
     </div>
 
     <script>
@@ -324,6 +440,21 @@
       const statusText = document.getElementById("statusText");
       const rawLine = document.getElementById("rawLine");
       const micBtn = document.getElementById("micBtn");
+
+      const landingView = document.getElementById("landingView");
+      const simulatorView = document.getElementById("simulatorView");
+      const openSimulator = () => {
+        landingView.classList.add("hidden");
+        simulatorView.classList.remove("hidden");
+        renderAll();
+      };
+      const openLanding = () => {
+        simulatorView.classList.add("hidden");
+        landingView.classList.remove("hidden");
+      };
+      document.getElementById("navLaunchBtn").onclick = openSimulator;
+      document.getElementById("heroLaunchBtn").onclick = openSimulator;
+      document.getElementById("backToHomeBtn").onclick = openLanding;
 
       document.getElementById("toggleKeyRowBtn").onclick = () => {
         keyRow.classList.toggle("hidden");

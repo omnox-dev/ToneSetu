@@ -70,6 +70,14 @@ def serve_home() -> FileResponse:
     return FileResponse(BASE_DIR / "index.html")
 
 
+@app.get("/hero.png")
+def serve_hero() -> FileResponse:
+    hero_path = BASE_DIR / "hero.png"
+    if not hero_path.is_file():
+        raise HTTPException(status_code=404, detail="Hero image not found")
+    return FileResponse(hero_path)
+
+
 @app.get("/api/health")
 def health() -> dict:
     return {
