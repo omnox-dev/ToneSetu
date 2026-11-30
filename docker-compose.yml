@@ -1,0 +1,10 @@
+services:
+  tonesetu-prototype:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "3000:3000"
+    environment:
+      - GROQ_API_KEY=${GROQ_API_KEY:-}
+    restart: unless-stopped

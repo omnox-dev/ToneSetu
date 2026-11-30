@@ -1,0 +1,695 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ToneSetu — Authentic WhatsApp &amp; Slack Simulator</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+      .wa-wallpaper {
+        background-color: #0b141a;
+        background-image: url("data:image/svg+xml,%3Csvg width='80' height='80' viewBox='0 0 80 80' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' stroke='%23182229' stroke-width='1'%3E%3Ccircle cx='18' cy='18' r='5'/%3E%3Cpath d='M52 14l8 6-8 6z'/%3E%3Crect x='14' y='52' width='10' height='8' rx='2'/%3E%3Cpath d='M54 58c3-4 9-4 12 0'/%3E%3C/g%3E%3C/svg%3E");
+      }
+      ::-webkit-scrollbar { width: 6px; }
+      ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.14); border-radius: 3px; }
+    </style>
+  </head>
+  <body class="min-h-screen bg-[#070a0e] text-slate-100 p-2 sm:p-3 font-sans antialiased">
+    <div class="mx-auto max-w-[1400px] space-y-2.5">
+      <!-- Top Scenario & API Key Control Strip -->
+      <header class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-800 bg-slate-900/95 px-3.5 py-2 shadow">
+        <div class="flex items-center gap-2">
+          <div class="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-500 text-[11px] font-black text-slate-950">TS</div>
+          <span class="text-xs font-bold text-white">ToneSetu</span>
+          <span class="hidden sm:inline text-[11px] text-slate-400">• Switch Scenario</span>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-1.5" id="scenarioTabs"></div>
+
+        <div class="flex items-center gap-1.5">
+          <span id="keyBadge" class="rounded-full bg-amber-500/15 px-2.5 py-0.5 text-[11px] font-medium text-amber-300">Checking...</span>
+          <input id="apiKeyInput" type="password" placeholder="GROQ_API_KEY (gsk_...)"
+            class="w-36 sm:w-44 rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1 text-xs text-slate-100 focus:border-emerald-400 focus:outline-none" />
+          <button id="saveKeyBtn" type="button"
+            class="rounded-lg bg-emerald-500/20 px-2.5 py-1 text-xs font-semibold text-emerald-300 hover:bg-emerald-500/30">
+            Save
+          </button>
+        </div>
+      </header>
+
+      <!-- Main App Frame -->
+      <div id="appFrame" class="flex flex-col overflow-hidden rounded-xl border border-slate-800 shadow-2xl h-[calc(100vh-5.2rem)] min-h-[600px]">
+        <!-- Slack-only Top Global Search Bar -->
+        <div id="slackTopBar" class="hidden items-center justify-between bg-[#121016] px-3 py-1.5 border-b border-[#2b2930]">
+          <div class="flex items-center gap-2 text-slate-400 text-xs">
+            <span class="px-1">←</span><span class="px-1">→</span><span class="px-1">🕒</span>
+          </div>
+          <div class="w-1/2 max-w-md rounded-md bg-[#35323b] px-3 py-1 text-center text-xs text-slate-300">
+            🔍 Search Acme Corp HQ
+          </div>
+          <div class="text-xs text-slate-400 px-2">?</div>
+        </div>
+
+        <div class="flex flex-1 min-h-0">
+          <!-- Far-Left Navigation Rail (WhatsApp / Slack) -->
+          <nav id="leftRail" class="hidden sm:flex w-14 shrink-0 flex-col items-center justify-between py-3 bg-[#202c33] border-r border-black/25"></nav>
+
+          <!-- Chat / Channel List Sidebar -->
+          <aside id="sidebarShell" class="w-72 md:w-80 shrink-0 flex flex-col bg-[#111b21] border-r border-white/10">
+            <div id="sidebarHeader"></div>
+            <div id="entityList" class="flex-1 overflow-y-auto"></div>
+          </aside>
+
+          <!-- Main Conversation Pane -->
+          <section id="chatShell" class="flex-1 flex flex-col min-w-0 wa-wallpaper">
+            <div id="chatHeader"></div>
+            <div id="chatMessages" class="flex-1 overflow-y-auto px-5 py-4 space-y-2"></div>
+
+            <div id="errorBox" class="hidden mx-4 mb-2 rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs text-rose-200"></div>
+
+            <!-- ToneSetu Floating Voice Pill -->
+            <div class="mx-4 mb-2 rounded-2xl border border-emerald-400/35 bg-slate-900/95 backdrop-blur-md px-3.5 py-2.5 shadow-2xl space-y-2">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5">
+                  <button id="micBtn" type="button"
+                    class="rounded-full bg-emerald-500 px-4 py-1.5 text-xs font-bold text-slate-950 shadow-md transition hover:bg-emerald-400 select-none">
+                    Hold to Speak
+                  </button>
+                  <span id="detectedBadge" class="rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-medium text-emerald-300">Context</span>
+                </div>
+                <span id="statusText" class="text-[11px] text-slate-300">Hold mic, vent raw, release to inject</span>
+              </div>
+              <div id="rawLine" class="hidden rounded-lg bg-slate-950/80 px-2.5 py-1 text-[11px] italic text-slate-400"></div>
+              <div class="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-slate-800">
+                <div class="flex flex-wrap gap-1" id="registerBtns"></div>
+                <div class="flex flex-wrap gap-1" id="scriptBtns"></div>
+              </div>
+            </div>
+
+            <!-- Dynamic Composer (WhatsApp Bar vs Slack Rich Box) -->
+            <form id="sendForm"></form>
+          </section>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      const SCENARIOS = [
+        {
+          id: "society_wa",
+          style: "whatsapp",
+          tabLabel: "WhatsApp: Society & Home",
+          appName: "Chats",
+          entities: [
+            {
+              id: "sharma",
+              name: "Sharma Ji (RWA Secretary)",
+              role: "online",
+              initials: "SJ",
+              color: "bg-amber-600",
+              unread: 3,
+              context: "Society Secretary / Elders",
+              reg: "soft_izzat",
+              messages: [
+                { from: "them", sender: "Sharma Ji", time: "6:15 PM", text: "Dear residents, borewell motor tripped again due to voltage fluctuation in Wing B." },
+                { from: "me", sender: "You", time: "6:22 PM", text: "Understood uncle, by when will the evening water tanker arrive?" },
+                { from: "them", sender: "Sharma Ji", time: "9:05 PM", text: "Tanker driver says society main gate security did not allow entry without committee slip." },
+                { from: "them", sender: "Sharma Ji", time: "9:06 PM", text: "We are senior citizens managing everything voluntarily, please have some patience until morning." },
+              ],
+            },
+            {
+              id: "ramesh",
+              name: "Ramesh (Flat Owner)",
+              role: "last seen today at 8:40 PM",
+              initials: "RL",
+              color: "bg-rose-600",
+              unread: 2,
+              context: "Landlord / Service Escalation",
+              reg: "firm_escalate",
+              messages: [
+                { from: "me", sender: "You", time: "Mon, 11:00 AM", text: "Hi Ramesh ji, the bathroom geyser tripped the MCB and stopped heating." },
+                { from: "them", sender: "Ramesh", time: "Mon, 4:30 PM", text: "Okay I will send my regular electrician Raju tomorrow." },
+                { from: "me", sender: "You", time: "Tue, 1:15 PM", text: "Following up — Raju did not turn up yesterday or today morning." },
+                { from: "them", sender: "Ramesh", time: "Today, 8:38 PM", text: "He is busy at another site this week. Manage with cold water for 3-4 days, rent is already low for this area." },
+              ],
+            },
+            {
+              id: "sunita",
+              name: "Sunita Didi (Cook)",
+              role: "last seen today at 7:50 PM",
+              initials: "SD",
+              color: "bg-emerald-600",
+              unread: 1,
+              context: "Domestic Help / Local Vendor",
+              reg: "warm_local",
+              messages: [
+                { from: "them", sender: "Sunita Didi", time: "Yesterday", text: "Bhaiya kal paneer khatam ho gaya tha, subah le aana." },
+                { from: "me", sender: "You", time: "Today, 6:00 PM", text: "Haan didi paneer aur dhaniya laa ke fridge me rakha hai." },
+                { from: "them", sender: "Sunita Didi", time: "Today, 7:48 PM", text: "Bhaiya kal subah 404 wale flat me pooja hai toh main 10 baje aau kya? Rotis dopahar ko bana dungi." },
+              ],
+            },
+          ],
+        },
+        {
+          id: "formal_slack",
+          style: "slack",
+          tabLabel: "Slack: Acme Corp HQ",
+          appName: "Acme Corp HQ",
+          entities: [
+            {
+              id: "vikram",
+              kind: "dm",
+              name: "vikram.malhotra",
+              displayName: "Vikram Malhotra (VP Eng)",
+              role: "Active • Engineering Leadership",
+              initials: "VM",
+              color: "bg-sky-600",
+              unread: 2,
+              context: "Manager / Client / Email",
+              reg: "soft_izzat",
+              messages: [
+                { from: "them", sender: "Vikram Malhotra", time: "2:10 PM", text: "Hey, QA flagged 502 timeouts on the checkout webhook after PR #418 merged." },
+                { from: "me", sender: "You", time: "2:18 PM", text: "Looking into the connection pool logs now, will share RCA shortly." },
+                { from: "them", sender: "Vikram Malhotra", time: "3:42 PM", text: "Client demo with HDFC is in 30 mins. Why is the hotfix still not in staging? Are we even testing before pushing?", reactions: ["👀 2"] },
+              ],
+            },
+            {
+              id: "client",
+              kind: "channel",
+              name: "client-hdfc-escalations",
+              displayName: "# client-hdfc-escalations",
+              role: "14 members • External Shared Channel",
+              initials: "#",
+              color: "bg-indigo-600",
+              unread: 4,
+              context: "Landlord / Service Escalation",
+              reg: "firm_escalate",
+              messages: [
+                { from: "them", sender: "Rohan (HDFC Lead)", time: "10:05 AM", text: "Team, our batch settlement job failed twice due to rate limits on your sandbox." },
+                { from: "them", sender: "Priya (HDFC PM)", time: "1:30 PM", text: "This is blocking UAT sign-off for our Friday release. Need an exact ETA and permanent fix today.", reactions: ["🔺 3"] },
+                { from: "them", sender: "Rohan (HDFC Lead)", time: "3:15 PM", text: "Still waiting for an update here. Should we escalate to your account director?" },
+              ],
+            },
+            {
+              id: "hr",
+              kind: "dm",
+              name: "hr-ops",
+              displayName: "Neha Sharma (HR Ops)",
+              role: "Active • People & Payroll",
+              initials: "NS",
+              color: "bg-teal-600",
+              unread: 1,
+              context: "Manager / Client / Email",
+              reg: "soft_izzat",
+              messages: [
+                { from: "them", sender: "Neha Sharma", time: "11:20 AM", text: "Hi, your leave request for Thursday-Friday was submitted after the 48-hour SLA." },
+                { from: "them", sender: "Neha Sharma", time: "4:05 PM", text: "Manager sign-off is pending and payroll freeze is tonight. Please clarify if this is an emergency." },
+              ],
+            },
+          ],
+        },
+        {
+          id: "placement_chaos",
+          style: "whatsapp",
+          tabLabel: "Campus: Placement Chaos",
+          appName: "Placement Cell",
+          entities: [
+            {
+              id: "tpo",
+              name: "Prof. Kulkarni (TPO Head)",
+              role: "online • Training & Placement Office",
+              initials: "PK",
+              color: "bg-purple-600",
+              unread: 4,
+              context: "Placement Coordinator / TPO / Recruiter",
+              reg: "soft_izzat",
+              messages: [
+                { from: "them", sender: "Prof. Kulkarni", time: "8:45 AM", text: "Ensure 100% attendance in Auditorium B for the FinTech Corp Pre-Placement Talk at 10:00 AM sharp. Formal dress code is mandatory." },
+                { from: "me", sender: "You", time: "9:15 AM", text: "Yes sir, sent reminders on both CS and IT batch groups and assigned 2 volunteers at the gate." },
+                { from: "them", sender: "Prof. Kulkarni", time: "10:12 AM", text: "Where are the students?! Only 45 out of 110 shortlisted students are seated and the FinTech VP has already reached the main gate." },
+                { from: "them", sender: "Prof. Kulkarni", time: "10:15 AM", text: "Also why is the projector showing 'No Signal'? Did anyone test the auditorium setup at 9 AM like I instructed?" },
+                { from: "me", sender: "You", time: "10:16 AM", text: "Sir lab assistant is bringing the spare HDMI-to-Type-C adapter right now, 2 mins." },
+                { from: "them", sender: "Prof. Kulkarni", time: "10:19 AM", text: "22 students from CS-B are still missing and the VP is already on stage! As lead student coordinator, what kind of mismanagement is this? Report to my cabin immediately after the talk." },
+              ],
+            },
+            {
+              id: "recruiter",
+              name: "Ananya (TechCorp HR)",
+              role: "online • Campus Hiring Lead",
+              initials: "AR",
+              color: "bg-blue-600",
+              unread: 3,
+              context: "Manager / Client / Email",
+              reg: "soft_izzat",
+              messages: [
+                { from: "them", sender: "Ananya HR", time: "12:30 PM", text: "Hi, our Round 2 technical panel (3 Senior Architects) has reached campus. Which room is allotted?" },
+                { from: "me", sender: "You", time: "12:34 PM", text: "Welcome ma'am! Seminar Hall 2 on the 2nd floor, volunteers are waiting at the reception to escort you." },
+                { from: "them", sender: "Ananya HR", time: "1:18 PM", text: "We are seated in Seminar Hall 2, but the AC is not working and there is construction noise right outside." },
+                { from: "them", sender: "Ananya HR", time: "1:35 PM", text: "Also we only received 9 printed resumes out of 18 shortlisted candidates, and candidate #4 (Rohan) didn't show up for his slot." },
+                { from: "them", sender: "Ananya HR", time: "1:42 PM", text: "Our panel has a 4:15 PM flight back to Bengaluru. If the next 6 candidates aren't lined up in 10 minutes, we'll have to wrap up early and take remaining interviews online next week." },
+              ],
+            },
+            {
+              id: "batch",
+              name: "2026 Placement Chaos Grp",
+              role: "Aarav, Riya, Kabir, +145 others",
+              initials: "26",
+              color: "bg-orange-600",
+              unread: 24,
+              context: "Landlord / Service Escalation",
+              reg: "firm_escalate",
+              messages: [
+                { from: "them", sender: "Aarav (CS-A)", time: "11:48 PM", text: "Bro Superset portal is giving 504 Gateway Timeout, deadline is 12:00 AM!! Mera form submit nahi hua" },
+                { from: "them", sender: "Riya (IT)", time: "11:50 PM", text: "Mera CGPA 7.98 hai aur cutoff 8.0 hai, can I still apply?? Please reply fast coordinator!!" },
+                { from: "them", sender: "Sneha (CS-B)", time: "11:51 PM", text: "Wait is tomorrow's 9 AM test online from hostel or in CC Lab? Nobody shared the seating chart yet!" },
+                { from: "them", sender: "Kabir (CS-A)", time: "11:53 PM", text: "Bhai TPO sir ko bolke 30 min deadline badha do, half the hostel wifi is down right now and everyone is panicking" },
+                { from: "them", sender: "Vikash (IT)", time: "11:55 PM", text: "Guys why is my resume link showing 403 on Google Drive? Can someone check if coordinator already downloaded the sheet?!" },
+                { from: "them", sender: "Aarav (CS-A)", time: "11:57 PM", text: "@Coordinator reply toh karo yaar 3 min bache hain bas!!" },
+              ],
+            },
+            {
+              id: "lab",
+              name: "Deshmukh Sir (CC Lab)",
+              role: "last seen today at 1:20 PM",
+              initials: "DS",
+              color: "bg-teal-600",
+              unread: 2,
+              context: "Society Secretary / Elders",
+              reg: "soft_izzat",
+              messages: [
+                { from: "me", sender: "You", time: "11:00 AM", text: "Sir, we need 60 systems unlocked in CC Lab 1 & 2 for the 2:00 PM HackerRank test." },
+                { from: "them", sender: "Deshmukh Sir", time: "1:05 PM", text: "Lab 2 has SY practical exam until 2:15 PM. Nobody informed me in writing with HOD signature." },
+                { from: "them", sender: "Deshmukh Sir", time: "1:18 PM", text: "And 12 PCs in Lab 1 don't have Chrome updated for Safe Exam Browser. I cannot open the lab without TPO email." },
+              ],
+            },
+          ],
+        },
+      ];
+
+      const REGISTERS = [
+        { id: "soft_izzat", label: "Izzat / Soft" },
+        { id: "firm_escalate", label: "Firm / Escalate" },
+        { id: "warm_local", label: "Warm / Local" },
+      ];
+      const SCRIPTS = [
+        { id: "english", label: "Formal English" },
+        { id: "hinglish", label: "Natural Hinglish" },
+        { id: "devanagari", label: "Devanagari (हिंदी)" },
+      ];
+
+      let activeScenario = SCENARIOS[0];
+      let activeEntity = activeScenario.entities[0];
+      let currentReg = activeEntity.reg;
+      let currentScript = "english";
+      let lastTranscript = "";
+      let lastSttMs = 0;
+      let mediaRecorder = null;
+      let chunks = [];
+
+      const keyInput = document.getElementById("apiKeyInput");
+      const keyBadge = document.getElementById("keyBadge");
+      const errorBox = document.getElementById("errorBox");
+      const statusText = document.getElementById("statusText");
+      const rawLine = document.getElementById("rawLine");
+      const micBtn = document.getElementById("micBtn");
+
+      keyInput.value = localStorage.getItem("tonesetu_proto_key") || "";
+      const headersWithKey = (extra = {}) => {
+        const k = (localStorage.getItem("tonesetu_proto_key") || "").trim();
+        return k ? { ...extra, "X-Groq-Api-Key": k } : extra;
+      };
+      function showError(msg) { errorBox.textContent = msg; errorBox.classList.remove("hidden"); }
+      function clearError() { errorBox.classList.add("hidden"); }
+
+      async function checkHealth() {
+        try {
+          const r = await fetch("/api/health");
+          const d = await r.json();
+          const hasLocal = Boolean((localStorage.getItem("tonesetu_proto_key") || "").trim());
+          keyBadge.textContent = (d.key_configured || hasLocal) ? "Groq Ready" : "Key Not Set";
+          keyBadge.className = (d.key_configured || hasLocal)
+            ? "rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-medium text-emerald-300"
+            : "rounded-full bg-amber-500/15 px-2.5 py-0.5 text-[11px] font-medium text-amber-300";
+        } catch { keyBadge.textContent = "Offline"; }
+      }
+
+      document.getElementById("saveKeyBtn").onclick = () => {
+        localStorage.setItem("tonesetu_proto_key", keyInput.value.trim());
+        checkHealth();
+      };
+
+      function getComposerEl() {
+        return document.getElementById("composer");
+      }
+
+      function renderAll() {
+        const isSlack = activeScenario.style === "slack";
+        const draftVal = getComposerEl() ? getComposerEl().value : "";
+
+        // Scenario Switcher Tabs
+        const tabs = document.getElementById("scenarioTabs");
+        tabs.innerHTML = "";
+        SCENARIOS.forEach((sc) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.textContent = sc.tabLabel;
+          btn.className = sc.id === activeScenario.id
+            ? "rounded-lg bg-emerald-500 px-3 py-1 text-xs font-bold text-slate-950 shadow"
+            : "rounded-lg bg-slate-800 px-3 py-1 text-xs text-slate-300 hover:bg-slate-700";
+          btn.onclick = () => {
+            activeScenario = sc;
+            activeEntity = sc.entities[0];
+            currentReg = activeEntity.reg;
+            lastTranscript = "";
+            rawLine.classList.add("hidden");
+            renderAll();
+          };
+          tabs.appendChild(btn);
+        });
+
+        // Slack Top Search Bar vs WhatsApp
+        const slackBar = document.getElementById("slackTopBar");
+        slackBar.className = isSlack
+          ? "flex items-center justify-between bg-[#121016] px-3 py-1.5 border-b border-[#2b2930]"
+          : "hidden";
+
+        // Far-Left Rail
+        const rail = document.getElementById("leftRail");
+        if (isSlack) {
+          rail.className = "hidden sm:flex w-16 shrink-0 flex-col items-center justify-between py-3 bg-[#121016] border-r border-[#2b2930]";
+          rail.innerHTML = `
+            <div class="flex flex-col items-center gap-3">
+              <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-white text-xs font-black text-[#3f0e40] ring-2 ring-white/40">AC</div>
+              <div class="flex flex-col items-center text-[10px] text-white font-semibold"><div class="rounded-lg bg-white/15 p-2">🏠</div>Home</div>
+              <div class="flex flex-col items-center text-[10px] text-slate-400"><div class="p-1.5">💬</div>DMs</div>
+              <div class="flex flex-col items-center text-[10px] text-slate-400"><div class="p-1.5">🔔</div>Activity</div>
+              <div class="flex flex-col items-center text-[10px] text-slate-400"><div class="p-1.5">⋯</div>More</div>
+            </div>
+            <div class="relative flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-600 text-[11px] font-bold text-white">YO<span class="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-[#2bac76] ring-2 ring-[#121016]"></span></div>`;
+        } else {
+          rail.className = "hidden sm:flex w-14 shrink-0 flex-col items-center justify-between py-3 bg-[#202c33] border-r border-black/30";
+          rail.innerHTML = `
+            <div class="flex flex-col items-center gap-4 text-slate-300">
+              <div class="flex h-9 w-9 items-center justify-center rounded-full bg-[#00a884]/20 text-[#00a884]">💬</div>
+              <div class="p-1.5 opacity-70">⭕</div>
+              <div class="p-1.5 opacity-70">👥</div>
+              <div class="p-1.5 opacity-70">📢</div>
+            </div>
+            <div class="flex flex-col items-center gap-3 text-slate-400">
+              <div class="p-1.5">⚙</div>
+              <div class="flex h-8 w-8 items-center justify-center rounded-full bg-slate-600 text-[11px] font-bold text-white">YO</div>
+            </div>`;
+        }
+
+        // Sidebar Shell & Header
+        const sidebar = document.getElementById("sidebarShell");
+        const sidebarHdr = document.getElementById("sidebarHeader");
+        const list = document.getElementById("entityList");
+        list.innerHTML = "";
+
+        if (isSlack) {
+          sidebar.className = "w-64 md:w-72 shrink-0 flex flex-col bg-[#19171d] border-r border-[#2b2930]";
+          sidebarHdr.innerHTML = `
+            <div class="flex items-center justify-between px-4 py-3 border-b border-[#2b2930]">
+              <span class="text-sm font-bold text-white">${activeScenario.appName} ▾</span>
+              <span class="rounded-md bg-white/10 px-2 py-1 text-xs text-slate-200">✎</span>
+            </div>
+            <div class="px-3 pt-3 pb-1 text-[11px] font-semibold text-slate-400">▾ Channels &amp; Direct messages</div>`;
+          activeScenario.entities.forEach((ent) => {
+            const isSel = ent.id === activeEntity.id;
+            const row = document.createElement("button");
+            row.type = "button";
+            row.className = `w-full px-3.5 py-1.5 mx-1.5 my-0.5 rounded-md text-left flex items-center justify-between transition ${
+              isSel ? "bg-[#1164a3] text-white" : "text-slate-300 hover:bg-white/5"
+            }`;
+            const prefix = ent.kind === "channel"
+              ? `<span class="text-slate-400 font-bold mr-1.5">#</span>`
+              : `<span class="relative inline-flex h-5 w-5 shrink-0 items-center justify-center rounded bg-slate-700 text-[9px] font-bold text-white mr-2 ${ent.color}">${ent.initials}<span class="absolute -bottom-0.5 -right-0.5 h-2 w-2 rounded-full bg-[#2bac76] ring-1 ring-[#19171d]"></span></span>`;
+            row.innerHTML = `
+              <div class="flex items-center min-w-0">${prefix}<span class="truncate text-xs ${ent.unread ? "font-bold text-white" : ""}">${ent.name}</span></div>
+              ${ent.unread ? `<span class="rounded-full bg-[#cd2553] px-1.5 text-[10px] font-bold text-white">${ent.unread}</span>` : ""}`;
+            row.onclick = () => {
+              activeEntity = ent; ent.unread = 0; currentReg = ent.reg; lastTranscript = ""; rawLine.classList.add("hidden"); renderAll();
+            };
+            list.appendChild(row);
+          });
+        } else {
+          sidebar.className = "w-72 md:w-80 shrink-0 flex flex-col bg-[#111b21] border-r border-white/10";
+          sidebarHdr.innerHTML = `
+            <div class="flex items-center justify-between px-4 py-3">
+              <span class="text-lg font-bold text-white">${activeScenario.appName}</span>
+              <div class="flex gap-3 text-slate-300 text-sm"><span>⊕</span><span>⋮</span></div>
+            </div>
+            <div class="px-3 pb-2 space-y-2">
+              <div class="rounded-lg bg-[#202c33] px-3 py-1.5 text-xs text-slate-400">🔍 Search or start a new chat</div>
+              <div class="flex gap-1.5 text-[11px]">
+                <span class="rounded-full bg-[#00a884]/20 px-2.5 py-0.5 text-[#00a884] font-medium">All</span>
+                <span class="rounded-full bg-[#202c33] px-2.5 py-0.5 text-slate-300">Unread</span>
+                <span class="rounded-full bg-[#202c33] px-2.5 py-0.5 text-slate-300">Groups</span>
+              </div>
+            </div>`;
+          activeScenario.entities.forEach((ent) => {
+            const lastMsg = ent.messages[ent.messages.length - 1];
+            const isSel = ent.id === activeEntity.id;
+            const row = document.createElement("button");
+            row.type = "button";
+            row.className = `w-full px-3 py-2.5 text-left flex items-center gap-3 border-b border-white/5 transition ${
+              isSel ? "bg-[#2a3942]" : "hover:bg-[#202c33]"
+            }`;
+            row.innerHTML = `
+              <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-xs font-bold text-white ${ent.color}">${ent.initials}</div>
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="truncate text-sm font-medium text-white">${ent.name}</span>
+                  <span class="text-[11px] ${ent.unread ? "text-[#00a884]" : "text-slate-400"} shrink-0">${lastMsg.time}</span>
+                </div>
+                <div class="flex items-center justify-between gap-2 mt-0.5">
+                  <span class="truncate text-xs text-slate-400">${lastMsg.from === "me" ? "✓✓ " : ""}${lastMsg.text}</span>
+                  ${ent.unread ? `<span class="rounded-full bg-[#00a884] px-1.5 py-0.2 text-[10px] font-bold text-[#111b21]">${ent.unread}</span>` : ""}
+                </div>
+              </div>`;
+            row.onclick = () => {
+              activeEntity = ent; ent.unread = 0; currentReg = ent.reg; lastTranscript = ""; rawLine.classList.add("hidden"); renderAll();
+            };
+            list.appendChild(row);
+          });
+        }
+
+        // Chat Pane Theme & Header
+        const chatShell = document.getElementById("chatShell");
+        const chatHdr = document.getElementById("chatHeader");
+        if (isSlack) {
+          chatShell.className = "flex-1 flex flex-col min-w-0 bg-[#1a1d21]";
+          chatHdr.innerHTML = `
+            <div class="flex items-center justify-between bg-[#1a1d21] px-5 py-2.5 border-b border-[#2c2d30]">
+              <div>
+                <div class="text-sm font-bold text-white">${activeEntity.displayName || activeEntity.name}</div>
+                <div class="text-[11px] text-slate-400">${activeEntity.role}</div>
+              </div>
+              <div class="flex items-center gap-2 text-xs text-slate-300">
+                <span class="rounded border border-slate-700 px-2 py-0.5">🎧 Huddle</span>
+              </div>
+            </div>`;
+        } else {
+          chatShell.className = "flex-1 flex flex-col min-w-0 wa-wallpaper";
+          chatHdr.innerHTML = `
+            <div class="flex items-center justify-between bg-[#202c33] px-4 py-2.5 border-b border-black/30">
+              <div class="flex items-center gap-3">
+                <div class="flex h-9 w-9 items-center justify-center rounded-full text-xs font-bold text-white ${activeEntity.color}">${activeEntity.initials}</div>
+                <div>
+                  <div class="text-sm font-semibold text-white">${activeEntity.name}</div>
+                  <div class="text-[11px] text-slate-300/80">${activeEntity.role}</div>
+                </div>
+              </div>
+              <div class="flex items-center gap-4 text-slate-300 text-sm"><span>📹</span><span>🔍</span><span>⋮</span></div>
+            </div>`;
+        }
+
+        document.getElementById("detectedBadge").textContent = `${activeEntity.context} • ${currentReg}`;
+
+        // Render Messages
+        const msgBox = document.getElementById("chatMessages");
+        msgBox.innerHTML = "";
+        activeEntity.messages.forEach((m) => {
+          if (isSlack) {
+            const row = document.createElement("div");
+            row.className = "flex items-start gap-2.5 rounded-lg px-2 py-1.5 hover:bg-white/5";
+            const avBg = m.from === "me" ? "bg-emerald-600" : activeEntity.color;
+            const avTxt = m.from === "me" ? "YO" : activeEntity.initials;
+            const reactHtml = (m.reactions || []).map((rc) => `<span class="inline-block mt-1 mr-1 rounded-full bg-[#222529] border border-slate-700 px-2 py-0.5 text-[11px] text-slate-200">${rc}</span>`).join("");
+            row.innerHTML = `
+              <div class="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-xs font-bold text-white ${avBg}">${avTxt}</div>
+              <div class="min-w-0 flex-1">
+                <div class="flex items-baseline gap-2">
+                  <span class="text-xs font-bold text-white">${m.sender}</span>
+                  <span class="text-[10px] text-slate-400">${m.time}</span>
+                </div>
+                <p class="mt-0.5 text-sm leading-relaxed text-[#d1d2d3]">${m.text}</p>
+                ${reactHtml ? `<div>${reactHtml}</div>` : ""}
+              </div>`;
+            msgBox.appendChild(row);
+          } else {
+            const wrap = document.createElement("div");
+            wrap.className = m.from === "me" ? "flex justify-end" : "flex justify-start";
+            const bubbleCls = m.from === "me"
+              ? "bg-[#005c4b] text-[#e9edef] rounded-lg rounded-tr-none"
+              : "bg-[#202c33] text-[#e9edef] rounded-lg rounded-tl-none";
+            const senderHtml = m.from === "them" ? `<div class="text-[11px] font-semibold text-[#53bdeb] mb-0.5">${m.sender}</div>` : "";
+            const ticksHtml = m.from === "me" ? ` <span class="text-[#53bdeb]">✓✓</span>` : "";
+            wrap.innerHTML = `
+              <div class="max-w-[75%] px-3 py-1.5 text-[13.5px] shadow ${bubbleCls}">
+                ${senderHtml}
+                <p class="leading-snug">${m.text}</p>
+                <div class="mt-0.5 text-right text-[10px] text-slate-300/75">${m.time}${ticksHtml}</div>
+              </div>`;
+            msgBox.appendChild(wrap);
+          }
+        });
+        msgBox.scrollTop = msgBox.scrollHeight;
+
+        // Composer Bar (Slack Rich Box vs WhatsApp Bar)
+        const form = document.getElementById("sendForm");
+        if (isSlack) {
+          form.className = "px-4 pb-3 pt-1 bg-[#1a1d21]";
+          form.innerHTML = `
+            <div class="rounded-xl border border-[#565856] bg-[#222529] overflow-hidden">
+              <div class="flex items-center gap-3 px-3 py-1.5 border-b border-white/10 text-[11px] text-slate-400 font-semibold">
+                <span>B</span><span class="italic">I</span><span class="line-through">S</span><span>&lt;/&gt;</span><span>🔗</span><span>≡</span>
+              </div>
+              <textarea id="composer" rows="2" placeholder="Message ${activeEntity.displayName || activeEntity.name}"
+                class="w-full resize-none bg-transparent px-3 py-2 text-sm text-white placeholder-slate-400 focus:outline-none"></textarea>
+              <div class="flex items-center justify-between px-3 py-1.5">
+                <div class="flex gap-3 text-xs text-slate-400"><span>⊕</span><span>Aa</span><span>☺</span><span>@</span></div>
+                <button type="submit" class="rounded bg-[#007a5a] px-3 py-1 text-xs font-bold text-white hover:bg-[#148567]">Send ➤</button>
+              </div>
+            </div>`;
+        } else {
+          form.className = "flex items-center gap-2.5 bg-[#202c33] px-4 py-2.5 border-t border-black/30";
+          form.innerHTML = `
+            <span class="text-slate-300 text-lg cursor-default">☺</span>
+            <span class="text-slate-300 text-lg cursor-default">＋</span>
+            <textarea id="composer" rows="1" placeholder="Type a message"
+              class="flex-1 resize-none rounded-lg bg-[#2a3942] px-3.5 py-2 text-sm text-white placeholder-slate-400 focus:outline-none"></textarea>
+            <button type="submit" class="flex h-9 w-9 items-center justify-center rounded-full bg-[#00a884] text-sm font-bold text-[#111b21] hover:bg-[#06cf9c]">➤</button>`;
+        }
+        if (draftVal) getComposerEl().value = draftVal;
+
+        // Register & Script Pills
+        const regBox = document.getElementById("registerBtns");
+        regBox.innerHTML = "";
+        REGISTERS.forEach((r) => {
+          const b = document.createElement("button");
+          b.type = "button";
+          b.textContent = r.label;
+          b.className = r.id === currentReg
+            ? "rounded-full bg-emerald-500/20 px-2.5 py-1 text-[11px] font-semibold text-emerald-300 ring-1 ring-emerald-400/60"
+            : "rounded-full bg-slate-800 px-2.5 py-1 text-[11px] text-slate-300 hover:bg-slate-700";
+          b.onclick = () => { currentReg = r.id; renderAll(); if (lastTranscript) runTransform(lastTranscript); };
+          regBox.appendChild(b);
+        });
+
+        const scBox = document.getElementById("scriptBtns");
+        scBox.innerHTML = "";
+        SCRIPTS.forEach((s) => {
+          const b = document.createElement("button");
+          b.type = "button";
+          b.textContent = s.label;
+          b.className = s.id === currentScript
+            ? "rounded-full bg-sky-500/20 px-2.5 py-1 text-[11px] font-semibold text-sky-300 ring-1 ring-sky-400/60"
+            : "rounded-full bg-slate-800 px-2.5 py-1 text-[11px] text-slate-400 hover:bg-slate-700";
+          b.onclick = () => { currentScript = s.id; renderAll(); if (lastTranscript) runTransform(lastTranscript); };
+          scBox.appendChild(b);
+        });
+      }
+
+      async function runTransform(transcript) {
+        clearError();
+        statusText.textContent = "Calibrating from full thread context...";
+        try {
+          const r = await fetch("/api/transform", {
+            method: "POST",
+            headers: headersWithKey({ "Content-Type": "application/json" }),
+            body: JSON.stringify({
+              raw_transcript: transcript,
+              recipient_context: activeEntity.context,
+              conversation_context: activeEntity.messages.map((m) => `${m.sender}: ${m.text}`).join("\n"),
+              register: currentReg,
+              script: currentScript,
+            }),
+          });
+          const d = await r.json();
+          if (!r.ok) throw new Error(d.detail || "Transform failed");
+          getComposerEl().value = d.calibrated_text;
+          statusText.textContent = `${d.tone_notes} (${lastSttMs + d.transform_ms}ms)`;
+        } catch (err) {
+          showError(err.message);
+          statusText.textContent = "Ready";
+        }
+      }
+
+      async function startRec() {
+        clearError();
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          chunks = [];
+          mediaRecorder = new MediaRecorder(stream);
+          mediaRecorder.ondataavailable = (e) => e.data.size && chunks.push(e.data);
+          mediaRecorder.onstop = async () => {
+            stream.getTracks().forEach((t) => t.stop());
+            const blob = new Blob(chunks, { type: mediaRecorder.mimeType || "audio/webm" });
+            statusText.textContent = "Transcribing...";
+            try {
+              const fd = new FormData();
+              fd.append("file", blob, "voice.webm");
+              const r = await fetch("/api/transcribe", { method: "POST", headers: headersWithKey(), body: fd });
+              const d = await r.json();
+              if (!r.ok) throw new Error(d.detail || "Transcribe failed");
+              lastTranscript = d.transcript;
+              lastSttMs = d.stt_ms;
+              rawLine.textContent = `What you said: "${lastTranscript}"`;
+              rawLine.classList.remove("hidden");
+              await runTransform(lastTranscript);
+            } catch (err) {
+              showError(err.message);
+              statusText.textContent = "Ready";
+            }
+          };
+          mediaRecorder.start();
+          micBtn.textContent = "Listening... Release";
+          micBtn.classList.replace("bg-emerald-500", "bg-rose-500");
+        } catch (err) {
+          showError(err.message || "Microphone access denied.");
+        }
+      }
+
+      function stopRec() {
+        if (mediaRecorder && mediaRecorder.state !== "inactive") {
+          mediaRecorder.stop();
+          micBtn.textContent = "Hold to Speak";
+          micBtn.classList.replace("bg-rose-500", "bg-emerald-500");
+        }
+      }
+
+      micBtn.addEventListener("mousedown", startRec);
+      micBtn.addEventListener("mouseup", stopRec);
+      micBtn.addEventListener("touchstart", (e) => { e.preventDefault(); startRec(); });
+      micBtn.addEventListener("touchend", (e) => { e.preventDefault(); stopRec(); });
+
+      document.getElementById("sendForm").onsubmit = (e) => {
+        e.preventDefault();
+        const el = getComposerEl();
+        const txt = el.value.trim();
+        if (!txt) return;
+        const now = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+        activeEntity.messages.push({ from: "me", sender: "You", time: now, text: txt });
+        el.value = "";
+        lastTranscript = "";
+        rawLine.classList.add("hidden");
+        renderAll();
+      };
+
+      renderAll();
+      checkHealth();
+    </script>
+  </body>
+</html>
